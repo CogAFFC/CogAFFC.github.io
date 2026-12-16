@@ -1,60 +1,31 @@
-const navLinks = [...document.querySelectorAll(".site-nav a")];
-const sectionTargets = navLinks
-  .map((link) => {
-    const selector = link.getAttribute("href");
-    if (!selector || !selector.startsWith("#")) {
-      return null;
-    }
+(() => {
+  const reveal = document.querySelectorAll("[data-reveal]");
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const target = document.querySelector(selector);
-    return target ? { link, target } : null;
-  })
-  .filter(Boolean);
-
-const revealItems = document.querySelectorAll("[data-reveal]");
-
-if (!("IntersectionObserver" in window)) {
-  revealItems.forEach((item) => item.classList.add("is-visible"));
-  if (navLinks[0]) {
-    navLinks[0].classList.add("is-active");
+  if (reduce || !("IntersectionObserver" in window)) {
+    reveal.forEach((el) => el.classList.add("is-visible"));
+  } else {
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => {
+        if (e.isIntersecting) { e.target.classList.add("is-visible"); io.unobserve(e.target); }
+      }),
+      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" }
+    );
+    reveal.forEach((el) => io.observe(el));
   }
-} else {
-  const revealObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) {
-          return;
-        }
 
-        entry.target.classList.add("is-visible");
-        revealObserver.unobserve(entry.target);
-      });
-    },
-    {
-      threshold: 0.18,
-      rootMargin: "0px 0px -8% 0px",
-    }
-  );
-
-  revealItems.forEach((item) => revealObserver.observe(item));
-
-  const navObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        const match = sectionTargets.find((item) => item.target === entry.target);
-        if (!match || !entry.isIntersecting) {
-          return;
-        }
-
-        navLinks.forEach((link) => link.classList.remove("is-active"));
-        match.link.classList.add("is-active");
-      });
-    },
-    {
-      threshold: 0.4,
-      rootMargin: "-20% 0px -55% 0px",
-    }
-  );
-
-  sectionTargets.forEach(({ target }) => navObserver.observe(target));
-}
+  const links = [...document.querySelectorAll(".nav a")];
+  const pairs = links.map((a) => ({ a, el: document.querySelector(a.getAttribute("href")) })).filter((p) => p.el);
+  if ("IntersectionObserver" in window && pairs.length) {
+    const nav = new IntersectionObserver(
+      (entries) => entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        links.forEach((a) => a.classList.remove("is-active"));
+        const hit = pairs.find((p) => p.el === e.target);
+        if (hit) hit.a.classList.add("is-active");
+      }),
+      { rootMargin: "-35% 0px -55% 0px" }
+    );
+    pairs.forEach((p) => nav.observe(p.el));
+  }
+})();
